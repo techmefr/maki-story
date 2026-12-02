@@ -1,6 +1,7 @@
 allowBuilds:
   esbuild: true
 overrides:
+  tar@<8.0.0: ">=8.0.0"
   rolldown: "1.2.11"
   caniuse-lite: "1.0.30001813"
   electron-to-chromium: "1.5.442"
