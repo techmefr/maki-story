@@ -156,7 +156,7 @@ test.describe('profile menu', () => {
         await expect(dialog.getByRole('list').getByText('Malagasy')).toBeVisible()
         await expect(dialog.getByText('Mot de passe du compte')).toHaveCount(0)
         await expect(dialog.getByText('Langue de l’application')).toBeVisible()
-        await expect(dialog.getByText('Thème')).toBeVisible()
+        await expect(dialog.getByText('Affichage clair / sombre')).toBeVisible()
         await expect(dialog.getByText('Espace parent')).toHaveCount(0)
         await expect(dialog.getByRole('button', { name: 'Donner mon avis' })).toHaveCount(0)
         await expect(dialog.getByRole('group', { name: 'Langues parlées' })).toHaveCount(0)

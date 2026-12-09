@@ -1,12 +1,11 @@
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
-import { accountFor, addMember, uniqueName, chooseProfile, enterPin, login, makeWav, PARENT_NAME, PROFILE_PIN, signIn, useProfile, openMenuSection } from './helpers'
+import { accountFor, addMember, uniqueName, chooseProfile, enterPin, login, makeWav, PARENT_NAME, PROFILE_PIN, signIn, useProfile, openMenuSection, windowClosingAtNextSlot } from './helpers'
 
 const CHILD = 'Zazashell'
 const RELATIVE = 'Tantine'
 const MIN_TARGET = 48
 const DAYS = 7
-const FULL_DAY = { isOpen: true, from: '00:00', to: '23:59' }
 
 interface IApiPerson {
     id: string
@@ -109,15 +108,15 @@ test.describe('shell per role', () => {
         await expect(page.getByTestId('home-kid-cards')).toBeVisible()
         await expect(page.getByTestId('home-kid-cards').getByText(CHILD)).toBeVisible()
         await expect(page.getByTestId('home-kid-cards').getByText(RELATIVE)).toHaveCount(0)
-        for (const id of ['proposals', 'drafts', 'to-record', 'recorded', 'review', 'trash']) {
-            await expect(page.getByTestId(`home-count-${id}`)).toHaveText(/^\d+$/)
-        }
+        await expect(page.getByTestId('adult-home-welcome')).toBeVisible()
+        await expect(page.getByTestId('home-card-new-book')).toBeVisible()
+        await expect(page.getByTestId('home-card-library')).toBeVisible()
         await expect(page.getByTestId(`home-kid-${childId}`)).toBeVisible()
 
         await chooseProfile(page, CHILD)
         await page.goto('/kid')
         await expectTabs(page, ['Accueil', 'Coffre', 'Bibliothèque'])
-        await expect(page.getByRole('heading', { name: /Coucou/ })).toBeVisible()
+        await expect(page.getByRole('heading', { name: /Bonjour|Bonsoir/ })).toBeVisible()
         await expect(page.locator('.hello [data-testid="maki-scene"]')).toHaveCount(0)
 
         await chooseProfile(page, RELATIVE)
@@ -229,7 +228,7 @@ test.describe('settings, theme and header', () => {
         await expect(page.getByTestId('profile-card')).toBeVisible()
         await page.keyboard.press('Escape')
         await page.getByTestId('settings-open').click()
-        await expect(page.getByRole('dialog').getByText('Thème')).toBeVisible()
+        await expect(page.getByRole('dialog').getByText('Affichage clair / sombre')).toBeVisible()
         await expect(page.getByRole('dialog').getByRole('button', { name: 'Donner mon avis' })).toBeVisible()
         await page.getByTestId('settings-close').click()
         await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -239,7 +238,7 @@ test.describe('settings, theme and header', () => {
         await login(page)
         await chooseProfile(page, PARENT_NAME)
         await page.getByTestId('settings-open').click()
-        await openMenuSection(page, 'Thème')
+        await openMenuSection(page, 'Affichage clair / sombre')
         await page.locator('[data-theme-choice="dark"]').click()
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
         await page.getByTestId('settings-close').click()
@@ -279,7 +278,7 @@ test.describe('settings, theme and header', () => {
             expect(value, `contrast ${name}`).toBeGreaterThanOrEqual(4.5)
         }
         await page.getByTestId('settings-open').click()
-        await openMenuSection(page, 'Thème')
+        await openMenuSection(page, 'Affichage clair / sombre')
         await page.locator('[data-theme-choice="light"]').click()
         await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
     })
@@ -292,7 +291,7 @@ test.describe('settings, theme and header', () => {
         await page.goto('/kid')
         await page.getByTestId('settings-open').click()
         const dialog = page.getByRole('dialog')
-        await expect(dialog.getByText('Thème')).toBeVisible()
+        await expect(dialog.getByText('Affichage clair / sombre')).toBeVisible()
         await expect(dialog.getByText('Taille du texte')).toBeVisible()
         await expect(dialog.getByText('Langue de l’application')).toBeVisible()
         await expect(dialog.getByText('Sons')).toBeVisible()
@@ -308,22 +307,20 @@ test.describe('parental lock without a connection', () => {
 
     test('the child locks at the cut-off with no network', async ({ page, context }) => {
         test.setTimeout(240_000)
-        const now = new Date()
-        const minutes = now.getUTCHours() * 60 + now.getUTCMinutes()
-        test.skip(minutes > 23 * 60 + 55, 'too close to midnight UTC')
-        const cutOff = minutes + 2
-        const to = `${String(Math.floor(cutOff / 60)).padStart(2, '0')}:${String(cutOff % 60).padStart(2, '0')}`
+        const closing = windowClosingAtNextSlot()
         await login(page)
         await chooseProfile(page, PARENT_NAME)
         const { childId } = await seedFamily(page)
-        const weekly = Array.from({ length: DAYS }, () => ({ isOpen: true, from: '00:00', to }))
+        const weekly = Array.from({ length: DAYS }, () => ({ ...closing.window }))
         expect((await page.request.put(`/api/members/${childId}/schedule`, { data: { isEnabled: true, weekly, timezone: 'UTC' } })).ok()).toBeTruthy()
         await chooseProfile(page, CHILD)
+        await page.clock.install()
         await page.goto('/kid')
-        await expect(page.getByRole('heading', { name: /Coucou/ })).toBeVisible()
-        await page.waitForTimeout(2500)
+        await expect(page.getByRole('heading', { name: /Bonjour|Bonsoir/ })).toBeVisible()
+        await page.clock.runFor(2500)
         await context.setOffline(true)
-        await expect(page).toHaveURL(/\/kid\/locked/,{ timeout: 200_000 })
+        await page.clock.runFor(closing.msUntilClose + 60_000)
+        await expect(page).toHaveURL(/\/kid\/locked/, { timeout: 30_000 })
         await expect(page.getByTestId('locked-screen')).toContainText('L’app dort')
         await context.setOffline(false)
     })

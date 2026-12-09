@@ -1,11 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Playwright } from '@playwright/test'
-import { chooseProfile, createReadyBook, enterPin, PARENT_NAME, PROFILE_PIN, signIn, uniqueAccount, useProfile } from './helpers'
+import { chooseProfile, closedWindowNow, createReadyBook, enterPin, openWindowNow, PARENT_NAME, PROFILE_PIN, signIn, uniqueAccount, useProfile } from './helpers'
 import type { IE2eAccount } from './helpers'
 
 const DAYS = 7
-const FULL_DAY = { isOpen: true, from: '00:00', to: '23:59' }
-const NARROW = { isOpen: true, from: '00:00', to: '00:01' }
 
 const weekly = (window: object): object[] => Array.from({ length: DAYS }, () => ({ ...window }))
 
@@ -37,7 +35,7 @@ test.describe('parental schedule on the server', () => {
         expect((await child.post('/api/auth/profile', { data: { memberId: childId, code: PROFILE_PIN } })).ok()).toBeTruthy()
 
         expect((await child.get('/api/books')).ok()).toBeTruthy()
-        expect((await putSchedule(parent, childId, true, weekly(NARROW))).ok()).toBeTruthy()
+        expect((await putSchedule(parent, childId, true, weekly(closedWindowNow()))).ok()).toBeTruthy()
         const refused = await child.get('/api/books')
         expect(refused.status()).toBe(403)
         expect(((await refused.json()) as { data: { code: string } }).data.code).toBe('outside-hours')
@@ -50,11 +48,12 @@ test.describe('parental schedule on the server', () => {
         expect(Date.parse(closed.resumeAt!)).toBeGreaterThan(Date.now())
         expect((await parent.get('/api/books')).ok()).toBeTruthy()
 
-        expect((await putSchedule(parent, childId, true, weekly(FULL_DAY))).ok()).toBeTruthy()
+        expect((await putSchedule(parent, childId, true, weekly(openWindowNow()))).ok()).toBeTruthy()
         expect((await child.get('/api/books')).ok()).toBeTruthy()
 
-        const dayOff = weekly(FULL_DAY) as { isOpen: boolean }[]
+        const dayOff = weekly(openWindowNow()) as { isOpen: boolean }[]
         dayOff[new Date().getUTCDay()]!.isOpen = false
+        dayOff[(new Date().getUTCDay() + DAYS - 1) % DAYS]!.isOpen = false
         expect((await putSchedule(parent, childId, true, dayOff)).ok()).toBeTruthy()
         expect((await child.get('/api/books')).status()).toBe(403)
 
@@ -97,21 +96,23 @@ test.describe('parental schedule on the server', () => {
         const relativeResponse = await parent.post('/api/members', { data: { name: 'Mamie', role: 'relative', color: 'coral', code: { kind: 'pin', value: '246801' } } })
         const relativeId = ((await relativeResponse.json()) as { id: string }).id
 
-        expect((await putSchedule(parent, parentId, true, weekly(FULL_DAY))).status()).toBe(400)
-        expect((await putSchedule(parent, relativeId, true, weekly(FULL_DAY))).status()).toBe(400)
-        expect((await putSchedule(parent, childId, true, weekly({ isOpen: true, from: '20:00', to: '08:00' }))).status()).toBe(400)
-        expect((await putSchedule(parent, childId, true, weekly(FULL_DAY).slice(0, 3))).status()).toBe(400)
-        expect((await parent.put(`/api/members/${childId}/schedule`, { data: { isEnabled: true, weekly: weekly(FULL_DAY), timezone: 'Mars/Olympus' } })).status()).toBe(400)
+        expect((await putSchedule(parent, parentId, true, weekly(openWindowNow()))).status()).toBe(400)
+        expect((await putSchedule(parent, relativeId, true, weekly(openWindowNow()))).status()).toBe(400)
+        expect((await putSchedule(parent, childId, true, weekly({ isOpen: true, from: '20:00', to: '08:00' }))).ok()).toBeTruthy()
+        expect((await putSchedule(parent, childId, true, weekly({ isOpen: true, from: '08:00', to: '08:00' }))).status()).toBe(400)
+        expect((await putSchedule(parent, childId, true, weekly({ isOpen: true, from: '08:15', to: '19:00' }))).status()).toBe(400)
+        expect((await putSchedule(parent, childId, true, weekly(openWindowNow()).slice(0, 3))).status()).toBe(400)
+        expect((await parent.put(`/api/members/${childId}/schedule`, { data: { isEnabled: true, weekly: weekly(openWindowNow()), timezone: 'Mars/Olympus' } })).status()).toBe(400)
 
         const child = await openSession(playwright, baseURL, account)
         expect((await child.post('/api/auth/profile', { data: { memberId: childId, code: PROFILE_PIN } })).ok()).toBeTruthy()
-        expect((await putSchedule(child, childId, false, weekly(FULL_DAY))).status()).toBe(403)
+        expect((await putSchedule(child, childId, false, weekly(openWindowNow()))).status()).toBe(403)
         expect((await child.put(`/api/members/${childId}/access-block`, { data: { mode: 'clear' } })).status()).toBe(403)
         expect((await child.get(`/api/members/${childId}/schedule`)).status()).toBe(403)
 
         const relative = await openSession(playwright, baseURL, account)
         expect((await relative.post('/api/auth/profile', { data: { memberId: relativeId, code: '246801' } })).ok()).toBeTruthy()
-        expect((await putSchedule(relative, childId, false, weekly(FULL_DAY))).status()).toBe(403)
+        expect((await putSchedule(relative, childId, false, weekly(openWindowNow()))).status()).toBe(403)
         await parent.dispose()
         await child.dispose()
         await relative.dispose()
@@ -164,7 +165,7 @@ test.describe('parental schedule in the app', () => {
         await expect(page).toHaveURL(/\/kid\/locked/)
         expect((await parent.put(`/api/members/${childId}/access-block`, { data: { mode: 'clear' } })).ok()).toBeTruthy()
         await expect(page).toHaveURL(/\/kid$/, { timeout: 15_000 })
-        await expect(page.getByRole('heading', { name: /Coucou/ })).toBeVisible()
+        await expect(page.getByRole('heading', { name: /Bonjour|Bonsoir/ })).toBeVisible()
 
         expect((await parent.put(`/api/members/${childId}/access-block`, { data: { mode: 'now' } })).ok()).toBeTruthy()
         await expect(page).toHaveURL(/\/kid\/locked/, { timeout: 15_000 })
@@ -172,7 +173,7 @@ test.describe('parental schedule in the app', () => {
         await expect(page.getByRole('heading', { name: 'Code d’un parent' })).toBeVisible()
         await enterPin(page, PROFILE_PIN)
         await expect(page).toHaveURL(/\/kid$/)
-        await expect(page.getByRole('heading', { name: /Coucou/ })).toBeVisible()
+        await expect(page.getByRole('heading', { name: /Bonjour|Bonsoir/ })).toBeVisible()
         await parent.dispose()
     })
 
@@ -191,7 +192,7 @@ test.describe('parental schedule in the app', () => {
         await chooseProfile(page, 'Lova')
         await page.goto(`/kid/listen/${bookId}`)
         await page.getByRole('button', { name: 'Lire' }).click()
-        await expect(page.getByText(/lit$/)).toBeVisible()
+        await expect(page.locator('.reading-page__name')).toBeVisible()
         expect((await parent.put(`/api/members/${childId}/access-block`, { data: { mode: 'now' } })).ok()).toBeTruthy()
         await expect(page).toHaveURL(/\/kid\/locked/, { timeout: 15_000 })
         await expect(page.getByTestId('locked-screen')).toContainText('L’app dort')

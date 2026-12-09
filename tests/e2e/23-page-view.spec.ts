@@ -112,7 +112,9 @@ test.describe('page view, scan viewer and recording constraints', () => {
     const openStudio = async (page: Page, bookId: string): Promise<void> => {
         await page.goto(`/books/${bookId}/studio`)
         await expect(page.getByTestId('page-view-toggle')).toBeVisible()
-        await page.getByTestId('page-view-toggle').click()
+        if ((await page.getByTestId('page-view-toggle').getAttribute('aria-expanded')) !== 'true') {
+            await page.getByTestId('page-view-toggle').click()
+        }
     }
 
     test('the studio page view shows the scan with zoom, rotate, full screen and the characters', async ({ page }) => {
@@ -159,10 +161,9 @@ test.describe('page view, scan viewer and recording constraints', () => {
         const viewport = page.getByTestId('scan-image')
         await expect(viewport).toBeVisible()
         const box = (await viewport.boundingBox())!
-        await page.mouse.click(box.x + box.width * 0.2, box.y + box.height * 0.2)
+        await viewport.click({ position: { x: box.width * 0.2, y: box.height * 0.2 }, timeout: 15_000 })
         await expect(page.getByTestId('scan-stage')).toHaveCSS('transform', /matrix\(/)
-        const transform = await page.getByTestId('scan-stage').evaluate(element => getComputedStyle(element).transform)
-        expect(transform).not.toBe('matrix(1, 0, 0, 1, 0, 0)')
+        await expect.poll(() => page.getByTestId('scan-stage').evaluate(element => getComputedStyle(element).transform)).not.toBe('matrix(1, 0, 0, 1, 0, 0)')
     })
 
     test('the review page lets the parent approve a take from the details', async ({ page }) => {

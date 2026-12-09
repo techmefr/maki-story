@@ -34,8 +34,8 @@ test.describe('sleep timer and resume', () => {
         await chooseProfile(page, uniqueName('Sieste', info.project.name))
         await page.goto(`/kid/listen/${bookId}`)
         await page.getByRole('button', { name: 'Lire' }).click()
-        await expect(page.getByText('Page suivante')).toBeVisible({ timeout: 20000 })
-        await page.getByRole('link', { name: 'Quitter' }).click()
+        await expect(page.getByTestId('turn-page')).toBeVisible({ timeout: 20000 })
+        await page.getByRole('link', { name: 'Quitter' }).first().click()
         await expect(page).toHaveURL(/\/kid$/)
         await expect.poll(async () => (await progressOf(page, bookId))?.pageIndex).toBe(1)
 
@@ -43,13 +43,13 @@ test.describe('sleep timer and resume', () => {
         await expect(page.getByRole('button', { name: 'Lire', exact: true })).toHaveCount(0)
         await page.getByRole('button', { name: 'Continuer' }).click()
         await expect(page.getByText('Page 2/2')).toBeVisible()
-        await page.getByRole('link', { name: 'Quitter' }).click()
+        await page.getByRole('link', { name: 'Quitter' }).first().click()
         await expect(page).toHaveURL(/\/kid$/)
 
         await page.goto(`/kid/listen/${bookId}`)
         await page.getByRole('button', { name: 'Au début' }).click()
         await expect(page.getByText('Page 1/2')).toBeVisible()
-        await page.getByRole('link', { name: 'Quitter' }).click()
+        await page.getByRole('link', { name: 'Quitter' }).first().click()
     })
 
     test('keeps progress per profile', async ({ page }, info) => {
@@ -78,7 +78,7 @@ test.describe('sleep timer and resume', () => {
         await chooseProfile(page, uniqueName('Sieste', info.project.name))
         await page.goto(`/kid/listen/${bookId}`)
         await page.getByRole('button', { name: 'Lire' }).click()
-        await expect(page.getByText(/lit$/)).toBeVisible()
+        await expect(page.locator('.reading-page__name')).toBeVisible()
         await page.getByRole('button', { name: 'Minuteur de sommeil' }).click()
         await page.getByRole('button', { name: 'Dormir dans 10 minutes' }).click()
         await expect(page.getByText('Bonne nuit')).toBeVisible({ timeout: 10000 })
@@ -97,7 +97,7 @@ test.describe('sleep timer and resume', () => {
         await page.getByRole('button', { name: 'Dormir dans 10 minutes' }).click()
         await page.getByRole('button', { name: 'Minuteur de sommeil' }).click()
         await page.getByRole('button', { name: 'Annuler le minuteur' }).click()
-        await expect(page.getByText('Page suivante')).toBeVisible({ timeout: 20000 })
+        await expect(page.getByTestId('turn-page')).toBeVisible({ timeout: 20000 })
         await expect(page.getByText('Bonne nuit')).toHaveCount(0)
     })
 

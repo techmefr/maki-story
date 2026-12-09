@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { addMember, chooseProfile, createReadyBook, login, PARENT_NAME, switchProfile, uniqueName, openMenuSection } from './helpers'
+import { addMember, chooseProfile, createReadyBook, login, PARENT_NAME, uniqueName, openMenuSection } from './helpers'
 
 const MAX_SIZE_PX = 40
 
@@ -82,6 +82,7 @@ test.describe('accessibility', () => {
         const project = info.project.name
         await login(page)
         await chooseProfile(page, PARENT_NAME)
+        expect((await page.request.put('/api/tour', { data: { status: 'done' } })).ok()).toBeTruthy()
         const child = uniqueName('Kikiprenomtreslongpourtester', project)
         await addMember(page, child, 'Enfant')
         const bookTitle = `Texte géant ${project}`
@@ -105,7 +106,7 @@ test.describe('accessibility', () => {
         await expect(page.getByRole('dialog')).toBeVisible()
         await expectNoHorizontalOverflow(page, 'book sheet')
         await page.keyboard.press('Escape')
-        await switchProfile(page, child)
+        await chooseProfile(page, child)
         await expect(page).toHaveURL(/\/kid$/)
         for (const path of ['/kid', '/kid/library']) {
             await page.goto(path)

@@ -69,7 +69,7 @@ test.describe('voice messages', () => {
         await face.click()
         await page.getByRole('link', { name: 'Écouter son message' }).click()
         await expect(page.getByTestId('message-player')).toBeVisible()
-        await expect(page).toHaveURL(/\/kid\/[^/]+$/, { timeout: 15000 })
+        await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible({ timeout: 15000 })
         await expect(page.locator('.face__link', { hasText: uniqueName('Mamie', project) })).toHaveCount(0)
         await page.goto('/kid')
         const heardFace = page.locator('.face__link', { hasText: uniqueName('Mamie', project) })

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import type { APIRequestContext, Playwright } from '@playwright/test'
 import type { INotificationPreference, IPushConfig } from '../../shared/types/family'
 import type { INotificationList } from '../../shared/types/share'
+import { closedWindowNow } from './helpers'
 import { addMemberApi, openFamily, profileApi, uploadAudio } from './family-helpers'
 import type { IFamilyApi } from './family-helpers'
 
@@ -14,7 +15,6 @@ interface IDelivery {
 }
 
 const DAYS = 7
-const NARROW = { isOpen: true, from: '00:00', to: '00:01' }
 
 const deliveries = async (parent: APIRequestContext): Promise<IDelivery[]> => (await (await parent.get('/api/notifications/deliveries')).json()) as IDelivery[]
 
@@ -69,7 +69,8 @@ test.describe('subscriptions and preferences', () => {
         const mamiePrefs = (await (await mamie.get('/api/notifications/preferences')).json()) as INotificationPreference[]
         expect(mamiePrefs.find(item => item.kind === 'message_received' && item.channel === 'PUSH')?.isEnabled).toBe(true)
         expect((await family.parent.put('/api/notifications/preferences', { data: { kind: 'nope', channel: 'PUSH', isEnabled: true } })).status()).toBe(400)
-        expect((await family.parent.put('/api/notifications/preferences', { data: { kind: 'message_received', channel: 'IN_APP', isEnabled: true } })).status()).toBe(400)
+        expect((await family.parent.put('/api/notifications/preferences', { data: { kind: 'message_received', channel: 'IN_APP', isEnabled: true } })).ok()).toBeTruthy()
+        expect((await family.parent.put('/api/notifications/preferences', { data: { kind: 'message_received', channel: 'FAX', isEnabled: true } })).status()).toBe(400)
         expect((await family.parent.put('/api/notifications/preferences', { data: { kind: 'message_received', channel: 'PUSH', isEnabled: 'yes' } })).status()).toBe(400)
     })
 
@@ -125,7 +126,7 @@ test.describe('delivery rules', () => {
         expect(unlocked.find(row => row.channel === 'PUSH')).toMatchObject({ status: 'SENT' })
 
         const locked = await family.parent.put(`/api/members/${childId}/schedule`, {
-            data: { isEnabled: true, weekly: Array.from({ length: DAYS }, () => ({ ...NARROW })), timezone: 'UTC' },
+            data: { isEnabled: true, weekly: Array.from({ length: DAYS }, () => closedWindowNow()), timezone: 'UTC' },
         })
         expect(locked.ok(), await locked.text()).toBeTruthy()
         await sendMessage(tonton, childId)

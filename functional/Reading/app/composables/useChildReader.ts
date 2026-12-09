@@ -30,7 +30,6 @@ export const useChildReader = () => {
     const gateError = ref('')
     const gateAttempt = ref(0)
     const phase = ref<Phase>('loading')
-    useLockAfterPage(() => phase.value === 'playing')
     const pageIndex = ref(0)
     const lineIndex = ref(0)
     const resumeProgress = ref<IPlaybackProgress | null>(null)
@@ -39,6 +38,7 @@ export const useChildReader = () => {
     const bookData = ref<IBook | null>(null)
     const bookPages = ref<IBookPage[]>([])
     const playbackError = ref('')
+    useLockAfterPage(() => phase.value === 'playing' && playbackError.value === '')
     const isNavigating = ref(false)
 
     const steps = computed(() => plan.value?.steps ?? [])

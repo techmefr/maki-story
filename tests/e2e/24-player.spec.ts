@@ -185,7 +185,7 @@ test.describe('player, treasure box and stories playback', () => {
             await expect.poll(() => start.evaluate(element => element.getAnimations().length)).toBeGreaterThan(0)
             await expect.poll(() => start.evaluate(element => element.getAnimations().length), { timeout: 5000 }).toBe(0)
             await start.click()
-            await expect(page.getByText('Page suivante')).toBeVisible({ timeout: 20000 })
+            await expect(page.getByTestId('turn-page')).toBeVisible({ timeout: 20000 })
             await page.getByTestId('turn-page').click()
             await expect(page.getByText('Page 2/2')).toBeVisible()
             await page.getByTestId('previous-page').click()
