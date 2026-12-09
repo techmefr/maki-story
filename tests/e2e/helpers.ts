@@ -132,7 +132,7 @@ export const addMember = async (
 }
 
 export const recordOnce = async (page: Page, _unused?: Locator, ms = 1300): Promise<void> => {
-    await page.getByRole('button', { name: 'Enregistrer' }).click()
+    await page.getByRole('button', { name: 'Enregistrer', exact: true }).click()
     await expect(page.getByRole('button', { name: 'Arrêter' })).toBeVisible()
     await page.waitForTimeout(ms)
     await page.getByRole('button', { name: 'Arrêter' }).click()
@@ -164,6 +164,7 @@ export const newVoice = async (page: Page, number: number, name: string, reader:
     await card.getByTestId('voice-create').click()
     await expect(card.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true')
     if (reader !== null) {
+        await card.getByTestId('reader-relative').click()
         await card.locator('.picker', { hasText: reader }).click()
     }
 }
@@ -360,4 +361,37 @@ export const allowSpokenLanguages = async (api: APIRequestContext, codes: string
     const parent = members.find(member => member.role === 'parent')!
     const response = await api.patch(`/api/members/${parent.id}/settings`, { data: { spokenLanguages: codes } })
     expect(response.ok(), await response.text()).toBeTruthy()
+}
+
+const SLOT_MINUTES = 30
+const DAY_MINUTES = 24 * 60
+
+export interface IE2eDayWindow {
+    isOpen: boolean
+    from: string
+    to: string
+}
+
+const slotTime = (minutes: number): string => {
+    const wrapped = ((minutes % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES
+    return `${String(Math.floor(wrapped / 60)).padStart(2, '0')}:${String(wrapped % 60).padStart(2, '0')}`
+}
+
+const currentSlot = (): number => {
+    const now = new Date()
+    return Math.floor((now.getUTCHours() * 60 + now.getUTCMinutes()) / SLOT_MINUTES) * SLOT_MINUTES
+}
+
+export const openWindowNow = (): IE2eDayWindow => ({ isOpen: true, from: slotTime(currentSlot() - 60), to: slotTime(currentSlot() + 120) })
+
+export const closedWindowNow = (): IE2eDayWindow => ({ isOpen: true, from: slotTime(currentSlot() + 120), to: slotTime(currentSlot() + 150) })
+
+const CLOSING_MARGIN_MS = 120_000
+
+export const windowClosingAtNextSlot = (): { window: IE2eDayWindow; msUntilClose: number } => {
+    const now = new Date()
+    const elapsed = (now.getUTCHours() * 60 + now.getUTCMinutes()) * 60_000 + now.getUTCSeconds() * 1000 + now.getUTCMilliseconds()
+    const next = currentSlot() + SLOT_MINUTES
+    const closing = next * 60_000 - elapsed < CLOSING_MARGIN_MS ? next + SLOT_MINUTES : next
+    return { window: { isOpen: true, from: slotTime(closing - 60), to: slotTime(closing) }, msUntilClose: closing * 60_000 - elapsed }
 }

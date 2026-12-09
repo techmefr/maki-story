@@ -202,7 +202,7 @@ test.describe('voice message rules v3', () => {
         await mamieFace.locator('.face__link').click()
         await page.getByRole('link', { name: 'Écouter son message' }).click()
         await expect(page.getByTestId('message-player')).toBeVisible()
-        await expect(page).toHaveURL(/\/kid\/[^/]+$/, { timeout: 15000 })
+        await expect(page.getByRole('button', { name: 'Réécouter' })).toBeVisible({ timeout: 15000 })
         await page.goto('/kid')
         await page.reload()
         await expect(mamieFace.locator('.face__link')).toHaveAttribute('data-ring', 'heard')

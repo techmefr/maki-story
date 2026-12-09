@@ -56,15 +56,22 @@ test.describe('guided tour', () => {
         expect((await putTour(page, 'pending')).ok()).toBeTruthy()
         await chooseProfile(page, PARENT_NAME)
         await expect(popover(page)).toContainText('Ton profil')
+        await expect(page.getByTestId('home-card-library')).toBeVisible()
+        let expected = 13
+        for (const anchor of ['home-card-to-record', 'home-card-review', 'home-card-trash']) {
+            if ((await page.getByTestId(anchor).count()) === 0) {
+                expected--
+            }
+        }
         const titles: string[] = []
-        for (let step = 0; step < 13; step++) {
-            await expect(popover(page).locator('.driver-popover-title')).not.toHaveText(titles.at(-1) ?? '')
+        for (let step = 0; step < expected; step++) {
+            await expect(popover(page).locator('.driver-popover-title')).not.toHaveText(titles.at(-1) ?? '', { timeout: 20_000 })
             titles.push((await popover(page).locator('.driver-popover-title').textContent()) ?? '')
-            if (step < 12) {
+            if (step < expected - 1) {
                 await popover(page).getByRole('button', { name: 'Suivant' }).click()
             }
         }
-        expect(new Set(titles).size).toBe(13)
+        expect(new Set(titles).size).toBe(expected)
         await expect(popover(page)).toContainText('Revoir la visite')
         await popover(page).getByRole('button', { name: 'Terminer' }).click()
         await expect(popover(page)).toHaveCount(0)

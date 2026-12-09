@@ -57,24 +57,22 @@
                         @click="play(line)">
                         <AppIcon :name="playingLineId === line.id && player.isPlaying.value ? 'stop' : 'play'" :size="20" />{{ t('review.play') }}
                     </AppButton>
-                    <template>
-                        <AppButton variant="secondary" tone="mint"
-                            v-if="canReview(line) && stateOf(line) !== 'approved'"
-                            class="review__action"
-                            :disabled="isBusy"
-                            :aria-label="t('review.approveAria', { page: line.pageIndex + 1 })"
-                            @click="approve(line)">
-                            <AppIcon name="check" :size="20" />{{ t('review.approve') }}
-                        </AppButton>
-                        <AppButton variant="destructive"
-                            v-if="canReview(line)"
-                            class="review__action"
-                            :disabled="isBusy"
-                            :aria-label="t('review.redoAria', { page: line.pageIndex + 1 })"
-                            @click="openRedo(line.id)">
-                            <AppIcon name="redo" :size="20" />{{ t('review.filters.redo') }}
-                        </AppButton>
-                    </template>
+                    <AppButton variant="secondary" tone="mint"
+                        v-if="canReview(line) && stateOf(line) !== 'approved'"
+                        class="review__action"
+                        :disabled="isBusy"
+                        :aria-label="t('review.approveAria', { page: line.pageIndex + 1 })"
+                        @click="approve(line)">
+                        <AppIcon name="check" :size="20" />{{ t('review.approve') }}
+                    </AppButton>
+                    <AppButton variant="destructive"
+                        v-if="canReview(line)"
+                        class="review__action"
+                        :disabled="isBusy"
+                        :aria-label="t('review.redoAria', { page: line.pageIndex + 1 })"
+                        @click="openRedo(line.id)">
+                        <AppIcon name="redo" :size="20" />{{ t('review.filters.redo') }}
+                    </AppButton>
                 </div>
             </li>
                 </ol>

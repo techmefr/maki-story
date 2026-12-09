@@ -39,6 +39,7 @@ test.describe('motion', () => {
         await page.goto('/library')
         const curtain = page.locator('.curtain')
         await page.getByRole('link', { name: new RegExp(title) }).click()
+        await page.getByRole('link', { name: 'Lire l’histoire' }).click()
         await expect(curtain).toHaveClass(/curtain--book-open/)
         await expect(page.getByRole('button', { name: 'Lecture' })).toBeVisible()
         await expect(page.locator('.blob--active')).toHaveCount(0)

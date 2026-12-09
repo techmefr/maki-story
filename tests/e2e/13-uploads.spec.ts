@@ -64,7 +64,9 @@ test.describe('resumable chunked uploads', () => {
         const file = await api.get(`/api/files/${id}`)
         expect(file.headers()['content-type']).toBe('audio/webm')
         expect(sha256(await file.body())).toBe(sha256(payload))
-        expect((await api.get(`/api/uploads/${session.id}`)).status()).toBe(404)
+        const repeated = await api.post(`/api/uploads/${session.id}/finish`)
+        expect(repeated.ok()).toBeTruthy()
+        expect(((await repeated.json()) as { id: string }).id).toBe(id)
     })
 
     test('a wrong offset is refused with the current offset', async () => {

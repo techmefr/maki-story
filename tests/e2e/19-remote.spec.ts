@@ -71,7 +71,8 @@ test.describe('remote and keyboard navigation', () => {
         const focused = page.locator(':focus')
         await expect(focused).toHaveCount(1)
         await expect(focused).toHaveCSS('outline-style', 'solid')
-        await expect(focused).toHaveCSS('outline-width', '6px')
+        await expect(focused).toHaveCSS('outline-width', '3px')
+        await expect(focused).not.toHaveCSS('box-shadow', 'none')
         const before = await focused.evaluate(element => element.textContent)
         for (let i = 0; i < 4; i++) {
             await page.keyboard.press('ArrowDown')

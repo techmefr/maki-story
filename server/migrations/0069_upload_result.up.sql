@@ -1,1 +1,1 @@
-alter table upload_sessions add column file_id text references files(id) on delete set null;
+alter table upload_sessions add column if not exists file_id text references files(id) on delete set null;
